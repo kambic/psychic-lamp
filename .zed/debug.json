@@ -1,0 +1,20 @@
+[
+  {
+    "label": "runserver",
+    "command": ".venv/bin/python manage.py runserver",
+    "use_new_terminal": false,
+    "reveal": "always",
+  },
+  {
+    "label": "migrate",
+    "command": ".venv/bin/python manage.py migrate",
+  },
+  {
+    "label": "shell",
+    "command": ".venv/bin/python manage.py shell",
+  },
+  {
+    "label": "test current file",
+    "command": ".venv/bin/python manage.py test ${ZED_FILE}",
+  },
+]

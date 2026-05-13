@@ -1,0 +1,24 @@
+{% load humanize %}
+<div class="file-tile relative bg-base-100 border border-base-300 rounded-xl p-4 cursor-pointer group"
+     data-type="folder" data-uuid="{{ folder.uuid }}" data-name="{{ folder.name }}">
+  <input type="checkbox" class="select-checkbox absolute top-2.5 left-2.5 checkbox checkbox-xs checkbox-primary opacity-0 group-hover:opacity-100 transition" onclick="event.stopPropagation()">
+
+  <button class="absolute top-2 right-2 btn btn-ghost btn-xs btn-circle opacity-0 group-hover:opacity-100 transition"
+          onclick="event.stopPropagation(); openItemMenu(this, 'folder', '{{ folder.uuid }}', '{{ folder.name|escapejs }}', {{ folder.is_starred|yesno:'true,false' }})">
+    <i data-lucide="more-vertical" class="w-4 h-4"></i>
+  </button>
+
+  {% if folder.is_starred %}
+    <i data-lucide="star" class="w-3.5 h-3.5 absolute top-3 right-9 text-amber-500 fill-amber-500"></i>
+  {% endif %}
+
+  <a href="{% url 'storage:browse_folder' folder.uuid %}" class="block">
+    <div class="aspect-square flex items-center justify-center">
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-100 to-cyan-100 flex items-center justify-center">
+        <i data-lucide="folder" class="w-9 h-9 text-indigo-600 fill-indigo-200"></i>
+      </div>
+    </div>
+    <div class="mt-2 font-semibold text-sm truncate">{{ folder.name }}</div>
+    <div class="text-xs text-base-content/50 mt-0.5">{{ folder.updated_at|naturaltime }}</div>
+  </a>
+</div>

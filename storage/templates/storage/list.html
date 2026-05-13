@@ -1,0 +1,152 @@
+{% extends 'storage/base.html' %}
+{% load humanize %}
+
+{% block title %}{{ page_title }} · FileVault{% endblock %}
+
+{% block content %}
+<div class="px-6 py-5">
+  <div class="flex items-center justify-between mb-5">
+    <div>
+      <h1 class="text-2xl font-extrabold tracking-tight flex items-center gap-2">
+        {% if view == 'starred' %}<i data-lucide="star" class="w-6 h-6 text-amber-500"></i>
+        {% elif view == 'recent' %}<i data-lucide="clock" class="w-6 h-6 text-primary"></i>
+        {% elif view == 'trash' %}<i data-lucide="trash-2" class="w-6 h-6 text-rose-500"></i>
+        {% elif view == 'search' %}<i data-lucide="search" class="w-6 h-6 text-primary"></i>
+        {% endif %}
+        {{ page_title }}
+      </h1>
+      <p class="text-sm text-base-content/60 mt-1">
+        {% if view == 'recent' %}The 50 most recently added files.
+        {% elif view == 'starred' %}Items you've marked with a star.
+        {% elif view == 'trash' %}Items here are kept until you delete them permanently.
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  <!-- Selection bar -->
+  <div id="selectionBar" class="hidden mb-4 p-2 pl-4 rounded-xl bg-primary text-primary-content shadow-lg shadow-primary/20 flex items-center gap-2">
+    <i data-lucide="check-square" class="w-5 h-5"></i>
+    <span class="font-semibold"><span id="selCount">0</span> selected</span>
+    <span class="mx-2 opacity-50">·</span>
+    {% if view != 'trash' %}
+      <button class="btn btn-sm btn-ghost text-primary-content gap-1.5" onclick="bulkAction('move')">
+        <i data-lucide="folder-input" class="w-4 h-4"></i> Move
+      </button>
+      <button class="btn btn-sm btn-ghost text-primary-content gap-1.5" onclick="bulkAction('trash')">
+        <i data-lucide="trash-2" class="w-4 h-4"></i> Trash
+      </button>
+    {% else %}
+      <button class="btn btn-sm btn-ghost text-primary-content gap-1.5" onclick="bulkAction('delete')">
+        <i data-lucide="trash-2" class="w-4 h-4"></i> Delete forever
+      </button>
+    {% endif %}
+    <button class="ml-auto btn btn-sm btn-ghost btn-circle text-primary-content" onclick="clearSelection()">✕</button>
+  </div>
+
+  {% if not folders and not files %}
+    <div class="text-center py-20">
+      <div class="w-20 h-20 mx-auto rounded-2xl bg-base-200 flex items-center justify-center mb-4">
+        <i data-lucide="inbox" class="w-10 h-10 text-base-content/40"></i>
+      </div>
+      <h2 class="text-xl font-bold">Nothing here</h2>
+      <p class="text-base-content/60 mt-2">
+        {% if view == 'starred' %}Star a file or folder to see it here.
+        {% elif view == 'trash' %}Your trash is empty.
+        {% elif view == 'recent' %}Upload some files to get started.
+        {% else %}Try a different search term.
+        {% endif %}
+      </p>
+    </div>
+  {% else %}
+    <div class="bg-base-100 border border-base-300 rounded-xl overflow-hidden">
+      <table class="table">
+        <thead>
+          <tr class="text-xs uppercase tracking-wider text-base-content/50">
+            <th class="w-8"></th>
+            <th>Name</th>
+            <th class="w-32">Size</th>
+            <th class="w-44">Modified</th>
+            <th class="w-12"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for folder in folders %}
+            <tr class="row-item" data-type="folder" data-uuid="{{ folder.uuid }}" data-name="{{ folder.name }}">
+              <td><input type="checkbox" class="select-checkbox checkbox checkbox-xs checkbox-primary" onclick="event.stopPropagation()"></td>
+              <td>
+                <a href="{% url 'storage:browse_folder' folder.uuid %}" class="flex items-center gap-3 hover:text-primary">
+                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-100 to-cyan-100 flex items-center justify-center shrink-0">
+                    <i data-lucide="folder" class="w-5 h-5 text-indigo-600"></i>
+                  </div>
+                  <span class="font-medium truncate">{{ folder.name }}</span>
+                  {% if folder.is_starred %}<i data-lucide="star" class="w-3.5 h-3.5 text-amber-500 fill-amber-500"></i>{% endif %}
+                </a>
+              </td>
+              <td class="text-sm text-base-content/60">—</td>
+              <td class="text-sm text-base-content/60">{{ folder.updated_at|naturaltime }}</td>
+              <td>
+                {% if view == 'trash' %}
+                  <div class="flex gap-1">
+                    <button class="btn btn-ghost btn-xs btn-circle" title="Restore"
+                            onclick="postAction('{% url 'storage:restore_folder' folder.uuid %}')">
+                      <i data-lucide="undo-2" class="w-4 h-4"></i>
+                    </button>
+                    <button class="btn btn-ghost btn-xs btn-circle text-rose-500" title="Delete forever"
+                            onclick="confirmDelete('{% url 'storage:delete_folder' folder.uuid %}', '{{ folder.name|escapejs }}')">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                {% else %}
+                  <button class="btn btn-ghost btn-xs btn-circle"
+                          onclick="openItemMenu(this, 'folder', '{{ folder.uuid }}', '{{ folder.name|escapejs }}', {{ folder.is_starred|yesno:'true,false' }})">
+                    <i data-lucide="more-vertical" class="w-4 h-4"></i>
+                  </button>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+
+          {% for f in files %}
+            <tr class="row-item" data-type="file" data-uuid="{{ f.uuid }}" data-name="{{ f.name }}">
+              <td><input type="checkbox" class="select-checkbox checkbox checkbox-xs checkbox-primary" onclick="event.stopPropagation()"></td>
+              <td>
+                <button class="flex items-center gap-3 hover:text-primary text-left"
+                        onclick="openPreview('{{ f.uuid }}', '{{ f.name|escapejs }}', '{{ f.category }}', '{{ f.mime_type }}')">
+                  <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0
+                              {% if f.category == 'image' %}bg-base-200{% elif f.category == 'video' %}bg-rose-50{% elif f.category == 'audio' %}bg-purple-50{% elif f.category == 'pdf' %}bg-red-50{% elif f.category == 'document' %}bg-blue-50{% elif f.category == 'spreadsheet' %}bg-emerald-50{% elif f.category == 'presentation' %}bg-orange-50{% elif f.category == 'archive' %}bg-amber-50{% elif f.category == 'code' %}bg-slate-50{% else %}bg-base-200{% endif %}">
+                    <i data-lucide="{% if f.category == 'video' %}film{% elif f.category == 'audio' %}music{% elif f.category == 'pdf' %}file-text{% elif f.category == 'document' %}file-text{% elif f.category == 'spreadsheet' %}file-spreadsheet{% elif f.category == 'presentation' %}presentation{% elif f.category == 'archive' %}archive{% elif f.category == 'code' %}file-code{% elif f.category == 'image' %}image{% else %}file{% endif %}" class="w-5 h-5"></i>
+                  </div>
+                  <span class="font-medium truncate">{{ f.name }}</span>
+                  {% if f.is_starred %}<i data-lucide="star" class="w-3.5 h-3.5 text-amber-500 fill-amber-500"></i>{% endif %}
+                </button>
+              </td>
+              <td class="text-sm text-base-content/60">{{ f.size|filesizeformat }}</td>
+              <td class="text-sm text-base-content/60">{{ f.created_at|naturaltime }}</td>
+              <td>
+                {% if view == 'trash' %}
+                  <div class="flex gap-1">
+                    <button class="btn btn-ghost btn-xs btn-circle" title="Restore"
+                            onclick="postAction('{% url 'storage:restore_file' f.uuid %}')">
+                      <i data-lucide="undo-2" class="w-4 h-4"></i>
+                    </button>
+                    <button class="btn btn-ghost btn-xs btn-circle text-rose-500" title="Delete forever"
+                            onclick="confirmDelete('{% url 'storage:delete_file' f.uuid %}', '{{ f.name|escapejs }}')">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                {% else %}
+                  <button class="btn btn-ghost btn-xs btn-circle"
+                          onclick="openItemMenu(this, 'file', '{{ f.uuid }}', '{{ f.name|escapejs }}', {{ f.is_starred|yesno:'true,false' }})">
+                    <i data-lucide="more-vertical" class="w-4 h-4"></i>
+                  </button>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

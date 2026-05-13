@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+db.sqlite3
+db.sqlite3-journal
+user_storage/*
+!user_storage/.gitkeep
+staticfiles/
+.env
+.venv/

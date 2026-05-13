@@ -1,0 +1,69 @@
+{
+  "file_types": {
+    "Django": ["**/templates/**/*.html"],
+  },
+  "languages": {
+    "Python": {
+      "language_servers": ["basedpyright", "ruff"],
+      "format_on_save": "on",
+      "formatter": [
+        { "language_server": { "name": "ruff" } },
+        { "code_action": "source.organizeImports.ruff" },
+      ],
+    },
+    "Django": {
+      "language_servers": [
+        "django-language-server",
+        "django-template-lsp",
+        "...",
+      ],
+      "tab_size": 2,
+      "format_on_save": "off",
+    },
+  },
+  "lsp": {
+    "basedpyright": {
+      "settings": {
+        "python.analysis": {
+          "diagnosticMode": "workspace",
+          "typeCheckingMode": "basic",
+
+          "venvPath": ".",
+          "venv": ".venv",
+          "extraPaths": ["."],
+          "executionEnvironments": [
+            {
+              "root": "apps",
+              "reportIncompatibleVariableOverride": "none",
+            },
+            {
+              "root": ".",
+            },
+          ],
+        },
+        "python": {
+          "pythonPath": ".venv/bin/python",
+        },
+      },
+    },
+    "ruff": {
+      "initialization_options": {
+        "settings": {
+          "lint": { "enable": true },
+          "lineLength": 120,
+        },
+      },
+    },
+    "django-template-lsp": {
+      "initialization_options": {
+        "django_settings_module": "myproject.settings",
+      },
+    },
+  },
+  "terminal": {
+    "env": {
+      "PYTHONPATH": ".",
+      "DJANGO_SETTINGS_MODULE": "myproject.settings",
+    },
+  },
+}

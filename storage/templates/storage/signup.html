@@ -1,0 +1,60 @@
+{% extends 'storage/base.html' %}
+
+{% block title %}Create account · FileVault{% endblock %}
+
+{% block auth_content %}
+<div class="min-h-screen flex items-center justify-center p-6">
+  <div class="w-full max-w-md">
+    <div class="text-center mb-8">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+        <i data-lucide="archive" class="w-7 h-7 text-white"></i>
+      </div>
+      <h1 class="mt-4 text-3xl font-extrabold tracking-tight">Create your vault</h1>
+      <p class="text-base-content/60 mt-1">Get 5 GB of secure private storage.</p>
+    </div>
+
+    <div class="bg-base-100 border border-base-300 rounded-2xl p-8 shadow-xl shadow-indigo-500/5">
+      <form method="post">
+        {% csrf_token %}
+
+        <label class="block">
+          <span class="text-sm font-semibold">Username</span>
+          <input type="text" name="username" required autofocus value="{{ form.username.value|default:'' }}"
+                 class="input input-bordered w-full mt-1.5 focus:outline-none focus:border-primary">
+          {% for err in form.username.errors %}<div class="text-xs text-rose-500 mt-1">{{ err }}</div>{% endfor %}
+        </label>
+
+        <label class="block mt-4">
+          <span class="text-sm font-semibold">Email <span class="text-base-content/40 font-normal">(optional)</span></span>
+          <input type="email" name="email" value="{{ form.email.value|default:'' }}"
+                 class="input input-bordered w-full mt-1.5 focus:outline-none focus:border-primary">
+        </label>
+
+        <label class="block mt-4">
+          <span class="text-sm font-semibold">Password</span>
+          <input type="password" name="password1" required
+                 class="input input-bordered w-full mt-1.5 focus:outline-none focus:border-primary">
+          {% for err in form.password1.errors %}<div class="text-xs text-rose-500 mt-1">{{ err }}</div>{% endfor %}
+        </label>
+
+        <label class="block mt-4">
+          <span class="text-sm font-semibold">Confirm password</span>
+          <input type="password" name="password2" required
+                 class="input input-bordered w-full mt-1.5 focus:outline-none focus:border-primary">
+          {% for err in form.password2.errors %}<div class="text-xs text-rose-500 mt-1">{{ err }}</div>{% endfor %}
+        </label>
+
+        <button type="submit" class="btn btn-primary w-full mt-6 gap-2">
+          <i data-lucide="user-plus" class="w-4 h-4"></i> Create account
+        </button>
+      </form>
+
+      <div class="divider text-xs text-base-content/50">OR</div>
+
+      <a href="{% url 'storage:login' %}" class="btn btn-ghost w-full">Sign in to an existing account</a>
+    </div>
+  </div>
+</div>
+
+<script>if (window.lucide) lucide.createIcons();</script>
+{% endblock %}

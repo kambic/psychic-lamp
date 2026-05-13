@@ -1,0 +1,318 @@
+{% load static humanize %}<!DOCTYPE html>
+<html lang="en" data-theme="filevault">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}FileVault{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzU3NzBmZiI+PHBhdGggZD0iTTQgNGgxNnYxNkg0eiIvPjwvc3ZnPg==">
+
+  <!-- Tailwind + DaisyUI (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" type="text/css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <!-- Inter for body, Plus Jakarta for display feel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      daisyui: { themes: false },
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style type="text/tailwindcss">
+    @layer base {
+      :root {
+        --p: 234 89% 64%;   /* primary indigo */
+        --pc: 0 0% 100%;
+        --s: 188 94% 43%;   /* secondary cyan */
+        --sc: 0 0% 100%;
+        --a: 142 71% 45%;   /* accent green */
+        --ac: 0 0% 100%;
+        --n: 222 47% 11%;   /* neutral dark */
+        --nc: 0 0% 100%;
+        --b1: 0 0% 100%;
+        --b2: 220 20% 97%;
+        --b3: 220 13% 91%;
+        --bc: 222 47% 11%;
+      }
+
+      [data-theme="filevault"] {
+        color-scheme: light;
+      }
+
+      body {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        background:
+          radial-gradient(circle at 0% 0%, hsl(234 89% 64% / 0.06), transparent 40%),
+          radial-gradient(circle at 100% 100%, hsl(188 94% 43% / 0.05), transparent 40%),
+          hsl(220 20% 98%);
+        min-height: 100vh;
+      }
+
+      /* Custom file-tile hover lift */
+      .file-tile {
+        transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+      }
+      .file-tile:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.1);
+        border-color: hsl(var(--p));
+      }
+      .file-tile.selected {
+        border-color: hsl(var(--p));
+        background: hsl(var(--p) / 0.05);
+      }
+
+      .row-item {
+        transition: background-color .12s ease;
+      }
+      .row-item:hover { background: hsl(var(--p) / 0.04); }
+      .row-item.selected { background: hsl(var(--p) / 0.08); }
+
+      .drag-over {
+        outline: 2px dashed hsl(var(--p));
+        outline-offset: -4px;
+        background: hsl(var(--p) / 0.05);
+      }
+
+      .scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+      .scrollbar-thin::-webkit-scrollbar-thumb {
+        background: hsl(var(--b3));
+        border-radius: 4px;
+      }
+
+      /* Toast slot */
+      .toast-stack {
+        position: fixed; right: 1.25rem; bottom: 1.25rem;
+        display: flex; flex-direction: column; gap: .5rem;
+        z-index: 100; pointer-events: none;
+      }
+      .toast-stack > * { pointer-events: auto; }
+    }
+  </style>
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<div class="flex h-screen overflow-hidden">
+
+  <!-- SIDEBAR -->
+  <aside class="hidden md:flex w-64 flex-col bg-base-100 border-r border-base-300">
+    <div class="px-5 py-5 flex items-center gap-2 border-b border-base-300">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white font-bold">
+        <i data-lucide="archive" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <div class="font-extrabold text-base tracking-tight">FileVault</div>
+        <div class="text-[10px] uppercase tracking-widest text-base-content/50">Your storage</div>
+      </div>
+    </div>
+
+    <div class="p-3">
+      <label for="quick-upload" class="btn btn-primary w-full gap-2 normal-case">
+        <i data-lucide="upload" class="w-4 h-4"></i> Upload
+      </label>
+      <form id="quick-upload-form" method="post" enctype="multipart/form-data" action="{% url 'storage:upload' %}" class="hidden">
+        {% csrf_token %}
+        <input id="quick-upload" type="file" name="files" multiple>
+        <input type="hidden" name="folder_uuid" value="{{ current_folder.uuid|default:'' }}">
+      </form>
+      <button class="btn btn-ghost w-full mt-2 gap-2 normal-case justify-start" onclick="openNewFolderModal()">
+        <i data-lucide="folder-plus" class="w-4 h-4"></i> New folder
+      </button>
+    </div>
+
+    <nav class="px-2 flex-1 overflow-y-auto scrollbar-thin">
+      <a href="{% url 'storage:browse' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg {% if view == 'browse' %}bg-primary/10 text-primary font-semibold{% else %}hover:bg-base-200{% endif %}">
+        <i data-lucide="folder" class="w-4 h-4"></i> My Vault
+      </a>
+      <a href="{% url 'storage:recent' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg {% if view == 'recent' %}bg-primary/10 text-primary font-semibold{% else %}hover:bg-base-200{% endif %}">
+        <i data-lucide="clock" class="w-4 h-4"></i> Recent
+      </a>
+      <a href="{% url 'storage:starred' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg {% if view == 'starred' %}bg-primary/10 text-primary font-semibold{% else %}hover:bg-base-200{% endif %}">
+        <i data-lucide="star" class="w-4 h-4"></i> Starred
+        {% if starred_count %}<span class="ml-auto text-xs bg-base-200 px-2 py-0.5 rounded-full">{{ starred_count }}</span>{% endif %}
+      </a>
+      <a href="{% url 'storage:trash' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg {% if view == 'trash' %}bg-primary/10 text-primary font-semibold{% else %}hover:bg-base-200{% endif %}">
+        <i data-lucide="trash" class="w-4 h-4"></i> Trash
+        {% if trash_count %}<span class="ml-auto text-xs bg-base-200 px-2 py-0.5 rounded-full">{{ trash_count }}</span>{% endif %}
+      </a>
+    </nav>
+
+    <!-- Storage usage card -->
+    <div class="m-3 p-4 rounded-xl bg-gradient-to-br from-base-200 to-base-100 border border-base-300">
+      <div class="flex items-center gap-2 mb-2">
+        <i data-lucide="database" class="w-4 h-4 text-primary"></i>
+        <span class="text-sm font-semibold">Storage</span>
+      </div>
+      <div class="w-full h-2 bg-base-300 rounded-full overflow-hidden">
+        <div class="h-full bg-gradient-to-r from-indigo-500 to-cyan-500 transition-all"
+             style="width: {{ used_pct }}%"></div>
+      </div>
+      <div class="text-xs text-base-content/60 mt-2">
+        {{ used_bytes|filesizeformat }} of {{ quota_bytes|filesizeformat }}
+      </div>
+    </div>
+
+    <div class="p-3 border-t border-base-300">
+      <div class="dropdown dropdown-top w-full">
+        <label tabindex="0" class="btn btn-ghost w-full justify-start gap-2 normal-case">
+          <div class="avatar placeholder">
+            <div class="bg-primary text-primary-content rounded-full w-8">
+              <span class="text-sm">{{ user.username|first|upper }}</span>
+            </div>
+          </div>
+          <span class="font-medium truncate">{{ user.username }}</span>
+        </label>
+        <ul tabindex="0" class="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-52 mb-2 border border-base-300">
+          <li><a href="{% url 'admin:index' %}"><i data-lucide="shield" class="w-4 h-4"></i> Admin</a></li>
+          <li>
+            <form method="post" action="{% url 'storage:logout' %}" class="p-0">
+              {% csrf_token %}
+              <button type="submit" class="flex items-center gap-2 w-full"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 flex flex-col overflow-hidden">
+    <!-- top bar -->
+    <header class="px-6 py-3 border-b border-base-300 bg-base-100/80 backdrop-blur flex items-center gap-3">
+      <form action="{% url 'storage:search' %}" method="get" class="flex-1 max-w-xl">
+        <div class="join w-full">
+          <span class="join-item inline-flex items-center px-3 bg-base-200 text-base-content/60"><i data-lucide="search" class="w-4 h-4"></i></span>
+          <input type="text" name="q" value="{{ query|default:'' }}" placeholder="Search files and folders…"
+                 class="join-item input input-bordered w-full focus:outline-none focus:border-primary">
+        </div>
+      </form>
+
+      <div class="join">
+        <button class="join-item btn btn-sm btn-ghost {% if request.GET.layout != 'list' %}bg-base-200{% endif %}" onclick="setLayout('grid')" title="Grid view">
+          <i data-lucide="grid" class="w-4 h-4"></i>
+        </button>
+        <button class="join-item btn btn-sm btn-ghost {% if request.GET.layout == 'list' %}bg-base-200{% endif %}" onclick="setLayout('list')" title="List view">
+          <i data-lucide="list" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto scrollbar-thin">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% else %}
+  {% block auth_content %}{% endblock %}
+{% endif %}
+
+<!-- Toast stack -->
+<div class="toast-stack" id="toastStack">
+  {% if messages %}
+    {% for m in messages %}
+      <div class="alert alert-{{ m.tags }} shadow-lg animate-in slide-in-from-right">
+        <span>{{ m }}</span>
+      </div>
+    {% endfor %}
+  {% endif %}
+</div>
+
+<!-- Universal modals -->
+<dialog id="newFolderModal" class="modal">
+  <div class="modal-box">
+    <h3 class="font-bold text-lg flex items-center gap-2"><i data-lucide="folder-plus" class="w-4 h-4 text-primary"></i> New folder</h3>
+    <form id="newFolderForm" method="post" action="{% url 'storage:create_folder' %}" class="mt-4">
+      {% csrf_token %}
+      <input type="hidden" name="parent_uuid" value="{{ current_folder.uuid|default:'' }}">
+      <input type="text" name="name" placeholder="Folder name" required
+             class="input input-bordered w-full focus:outline-none focus:border-primary"
+             autocomplete="off">
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" onclick="newFolderModal.close()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create</button>
+      </div>
+    </form>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+<dialog id="renameModal" class="modal">
+  <div class="modal-box">
+    <h3 class="font-bold text-lg flex items-center gap-2"><i data-lucide="pencil" class="w-4 h-4 text-primary"></i> Rename</h3>
+    <form id="renameForm" method="post" class="mt-4">
+      {% csrf_token %}
+      <input type="text" id="renameInput" name="name" required
+             class="input input-bordered w-full focus:outline-none focus:border-primary"
+             autocomplete="off">
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" onclick="renameModal.close()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Rename</button>
+      </div>
+    </form>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+<dialog id="moveModal" class="modal">
+  <div class="modal-box max-w-2xl">
+    <h3 class="font-bold text-lg flex items-center gap-2"><i data-lucide="folder-input" class="w-4 h-4 text-primary"></i> Move to…</h3>
+    <div class="mt-4 max-h-96 overflow-y-auto scrollbar-thin border border-base-300 rounded-lg p-2" id="moveTree">
+      <div class="text-center py-8 text-base-content/50">Loading…</div>
+    </div>
+    <div class="modal-action">
+      <button type="button" class="btn btn-ghost" onclick="moveModal.close()">Cancel</button>
+      <button type="button" class="btn btn-primary" id="moveConfirmBtn" disabled>Move here</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+<dialog id="previewModal" class="modal">
+  <div class="modal-box max-w-5xl">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-bold text-lg truncate" id="previewTitle"></h3>
+      <div class="flex gap-2">
+        <a id="previewDownload" class="btn btn-sm btn-ghost gap-2" href="#"><i data-lucide="download" class="w-4 h-4"></i> Download</a>
+        <button class="btn btn-sm btn-ghost btn-circle" onclick="previewModal.close()">✕</button>
+      </div>
+    </div>
+    <div id="previewBody" class="bg-base-200 rounded-lg min-h-[60vh] flex items-center justify-center"></div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
+
+<!-- Drag-upload overlay -->
+<div id="dropOverlay" class="hidden fixed inset-0 z-50 bg-primary/20 backdrop-blur-sm pointer-events-none flex items-center justify-center">
+  <div class="bg-base-100 border-2 border-dashed border-primary rounded-2xl px-12 py-10 text-center shadow-2xl">
+    <i data-lucide="upload-cloud" class="w-12 h-12 text-primary mx-auto"></i>
+    <div class="mt-3 text-xl font-bold">Drop files to upload</div>
+    <div class="text-sm text-base-content/60 mt-1">They'll land in the current folder.</div>
+  </div>
+</div>
+
+<script src="{% static 'storage/app.js' %}"></script>
+<script>
+  window.FILEVAULT = {
+    csrfToken: '{{ csrf_token }}',
+    currentFolderUuid: '{{ current_folder.uuid|default:"" }}',
+    uploadUrl: '{% url "storage:upload" %}',
+    folderTreeUrl: '{% url "storage:folder_tree" %}',
+  };
+  if (window.lucide) lucide.createIcons();
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

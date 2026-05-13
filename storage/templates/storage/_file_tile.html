@@ -1,0 +1,32 @@
+{% load humanize %}
+{% with cat=f.category %}
+<div class="file-tile relative bg-base-100 border border-base-300 rounded-xl p-4 cursor-pointer group"
+     data-type="file" data-uuid="{{ f.uuid }}" data-name="{{ f.name }}" data-category="{{ cat }}"
+     onclick="openPreview('{{ f.uuid }}', '{{ f.name|escapejs }}', '{{ cat }}', '{{ f.mime_type }}')">
+  <input type="checkbox" class="select-checkbox absolute top-2.5 left-2.5 checkbox checkbox-xs checkbox-primary opacity-0 group-hover:opacity-100 transition" onclick="event.stopPropagation()">
+
+  <button class="absolute top-2 right-2 btn btn-ghost btn-xs btn-circle opacity-0 group-hover:opacity-100 transition"
+          onclick="event.stopPropagation(); openItemMenu(this, 'file', '{{ f.uuid }}', '{{ f.name|escapejs }}', {{ f.is_starred|yesno:'true,false' }})">
+    <i data-lucide="more-vertical" class="w-4 h-4"></i>
+  </button>
+
+  {% if f.is_starred %}
+    <i data-lucide="star" class="w-3.5 h-3.5 absolute top-3 right-9 text-amber-500 fill-amber-500"></i>
+  {% endif %}
+
+  <div class="aspect-square flex items-center justify-center overflow-hidden rounded-lg
+              {% if cat == 'image' %}bg-base-200{% elif cat == 'video' %}bg-rose-50{% elif cat == 'audio' %}bg-purple-50{% elif cat == 'pdf' %}bg-red-50{% elif cat == 'document' %}bg-blue-50{% elif cat == 'spreadsheet' %}bg-emerald-50{% elif cat == 'presentation' %}bg-orange-50{% elif cat == 'archive' %}bg-amber-50{% elif cat == 'code' %}bg-slate-50{% else %}bg-base-200{% endif %}">
+    {% if cat == 'image' %}
+      <img src="{% url 'storage:preview' f.uuid %}" alt="{{ f.name }}" loading="lazy" class="w-full h-full object-cover">
+    {% else %}
+      <i data-lucide="{% if cat == 'video' %}film{% elif cat == 'audio' %}music{% elif cat == 'pdf' %}file-text{% elif cat == 'document' %}file-text{% elif cat == 'spreadsheet' %}file-spreadsheet{% elif cat == 'presentation' %}presentation{% elif cat == 'archive' %}archive{% elif cat == 'code' %}file-code{% else %}file{% endif %}" class="w-12 h-12 {% if cat == 'video' %}text-rose-500{% elif cat == 'audio' %}text-purple-500{% elif cat == 'pdf' %}text-red-500{% elif cat == 'document' %}text-blue-500{% elif cat == 'spreadsheet' %}text-emerald-500{% elif cat == 'presentation' %}text-orange-500{% elif cat == 'archive' %}text-amber-500{% elif cat == 'code' %}text-slate-500{% else %}text-base-content/40{% endif %}"></i>
+    {% endif %}
+  </div>
+
+  <div class="mt-2 font-semibold text-sm truncate" title="{{ f.name }}">{{ f.name }}</div>
+  <div class="text-xs text-base-content/50 mt-0.5 flex items-center justify-between gap-1">
+    <span>{{ f.size|filesizeformat }}</span>
+    <span class="truncate">{{ f.created_at|naturaltime }}</span>
+  </div>
+</div>
+{% endwith %}
